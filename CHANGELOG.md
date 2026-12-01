@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add `MultiRobotSimulationCore.request_pacing_rebase()`: after the simulation
+  thread was blocked outside `pause()`/`resume()` (for example by an event
+  handler that waits), the run loop starts its real-time pacing afresh instead
+  of stepping unpaced to catch up.
+
 ## v0.9.0 (2026-11-08)
 
 ### Added

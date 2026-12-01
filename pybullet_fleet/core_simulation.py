@@ -4978,12 +4978,16 @@ class MultiRobotSimulationCore:
                     break
 
                 if self._pacing_rebase_requested:
+                    # Clear before rebasing, not after: a request that arrives
+                    # from another thread between the check and the clear is
+                    # then still honoured by the rebase below, and one after
+                    # the clear leaves the flag set for the next iteration.
+                    self._pacing_rebase_requested = False
                     if self._params.target_rtf > 0:
                         pacing_now = time.monotonic()
                         start_time = pacing_now - current_sim_time / self._params.target_rtf
                         diag_prev_mono = pacing_now
                     last_step_process_time = 0.0
-                    self._pacing_rebase_requested = False
 
                 # target_rtf=0: Run as fast as possible (no synchronization, no sleep)
                 if self._params.target_rtf <= 0:
@@ -5238,6 +5242,20 @@ class MultiRobotSimulationCore:
     def is_paused(self) -> bool:
         """Return True if the simulation is currently paused."""
         return self._simulation_paused
+
+    def request_pacing_rebase(self) -> None:
+        """Have the run loop start its real-time pacing afresh before its next step.
+
+        The run loop paces steps against the wall clock from a baseline. When
+        the simulation thread is blocked for a while outside :meth:`pause` and
+        :meth:`resume`, for example by an event handler that waits, the loop
+        would count that time as lag and step without sleeping until it had
+        caught up. Call this once the wait is over: the loop then discards its
+        baseline, as it does after a pacing change. Safe to call from the
+        simulation thread or another thread: the run loop clears the request
+        before it rebases, so a request is never lost, at worst honoured twice.
+        """
+        self._pacing_rebase_requested = True
 
     def step_once(self, return_profiling: bool = False) -> Optional[Dict[str, Any]]:
         """

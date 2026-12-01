@@ -447,6 +447,13 @@ class TestPauseResumeEvents:
         assert events == ["resumed"]
 
 
+class TestPacingRebase:
+    def test_request_pacing_rebase_sets_the_flag_the_run_loop_reads(self, sim_core):
+        assert sim_core._pacing_rebase_requested is False
+        sim_core.request_pacing_rebase()
+        assert sim_core._pacing_rebase_requested is True
+
+
 class TestActionEvents:
     """Tests for action_started / action_completed events."""
 
